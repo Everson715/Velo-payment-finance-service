@@ -1,67 +1,38 @@
-# Velo Payment Finance Service
+# VELO — Payment & Finance Service (`Velo-payment-finance-service`)
 
-The **Velo Payment Finance Service** is a core microservice in the Velo platform responsible for handling all financial transactions, payments, wallets, and auditing operations. It is built to ensure a robust, ACID-compliant architecture with strict security measures.
+Microsserviço financeiro responsável por métodos de pagamento tokenizados, autorização e captura idempotente de corridas, carteira de motoristas e saques com trava pessimista no ecossistema **VELO**.
 
-## Technologies Used
+## Stack & Segurança
+- **Linguagem / Framework:** Java 17 + Spring Boot 3.2.4 + Spring Security + Spring Data JPA + Spring Actuator
+- **Banco de Dados:** PostgreSQL 15 dedicado (`velo_payments` — tabelas `transactions`, `payment_methods`, `wallets`)
+- **Validação Síncrona de Tokens (Blacklist em tempo real):** `JwtUtil` + `JwtAuthenticationFilter` validam cada requisição contra o endpoint interno `GET /api/v1/auth/verify` do `identity-driver` na `internal-net`, garantindo bloqueio imediato (`401 Unauthorized`) de tokens revogados; RBAC granular (`SecurityConfig`) retornando `403 Forbidden` em papel sem permissão
+- **Idempotência & Concorrência:** Captura idempotente por `X-Idempotency-Key` / `tripId` (sem duplo crédito) e saque protegido por `LockModeType.PESSIMISTIC_WRITE` (`findByDriverIdWithPessimisticLock`)
+- **Observabilidade:** Logs estruturados em **JSON** (`logback-spring.xml`) com `correlation_id` via `CorrelationIdFilter` e healthcheck em `/actuator/health`
+- **Container:** Multi-stage build (`maven:3.9-eclipse-temurin-17-alpine` → `eclipse-temurin:17-jre-alpine`), execução non-root (`USER appuser`)
 
-* **Java**: 17+
-* **Framework**: Spring Boot 3.2.x
-* **Database**: PostgreSQL with Spring Data JPA
-* **Security**: Spring Security & JWT (RBAC)
-* **Build Tool**: Maven
-* **Other**: Lombok, Spring Boot Actuator
+## Arquitetura em Camadas
+- **Aplicação (`com.velo.payment.application`):** DTOs com Jakarta Validation (`@Valid`, `@NotNull`, `@DecimalMin`), interfaces de UseCase (`TransactionUseCase`, `WalletUseCase`, `PaymentMethodUseCase`) e implementações transacionais (`@Transactional`).
+- **Domínio (`com.velo.payment.domain`):** Entidades puras (`Transaction`, `Wallet`, `PaymentMethod`), enums (`TransactionStatus`, `TransactionType`), exceções de negócio e interfaces de repositório.
+- **Infraestrutura (`com.velo.payment.infrastructure`):** Controllers REST (`/api/v1/payments`), `SecurityConfig`, `JwtAuthenticationFilter`, `JwtUtil`, `CorrelationIdFilter`, `GlobalExceptionHandler` e adapters JPA.
 
-## Features
+## Principais Endpoints (via API Gateway `/api/v1`)
 
-* **Wallet Operations**: Secure wallet management with pessimistic locking for safe concurrent operations.
-* **Payment Processing**: Authorization, capture (with idempotency), refunds, and withdrawals.
-* **Security & Auditing**: Role-Based Access Control (RBAC) using JWT, and Correlation ID propagation for distributed tracing and auditing.
-* **Transaction Management**: Strict ACID compliance using Spring Data JPA.
+| Método | Rota | Papel (RBAC) | Descrição |
+|---|---|---|---|
+| `GET` | `/api/v1/payments/methods` | `PASSENGER`, `ADMIN` | Lista métodos de pagamento do usuário autenticado |
+| `POST` | `/api/v1/payments/methods` | `PASSENGER`, `ADMIN` | Cadastra cartão tokenizado |
+| `DELETE` | `/api/v1/payments/methods/{id}` | `PASSENGER` (dono) | Remove método de pagamento |
+| `POST` | `/api/v1/payments/authorize` | `PASSENGER`, `ADMIN` | Pré-autoriza valor estimado da corrida (`AUTHORIZED`) |
+| `POST` | `/api/v1/payments/capture` | `DRIVER`, `PASSENGER`, `ADMIN` | Captura idempotente (`X-Idempotency-Key`) e credita carteira do motorista |
+| `POST` | `/api/v1/payments/refund` | Dono ou `ADMIN` | Estorna transação capturada (protegido contra IDOR) |
+| `GET` | `/api/v1/payments/history` | Autenticado | Histórico de transações do usuário |
+| `GET` | `/api/v1/payments/receipt/{tripId}` | Dono ou `ADMIN` | Recibo da viagem (protegido contra IDOR) |
+| `GET` | `/api/v1/payments/balance` | `DRIVER` | Saldo disponível na carteira do motorista |
+| `POST` | `/api/v1/payments/withdraw` | `DRIVER` | Saque com trava pessimista no PostgreSQL (`204 No Content`) |
 
-## Prerequisites
+## Testes Automatizados (JUnit 5 + Mockito)
 
-To build and run this service locally, you will need:
-* Java 17 (JDK)
-* Maven 3.8+
-* PostgreSQL database instance running
-
-## Setup and Installation
-
-1. **Clone the repository** (if not already done).
-2. **Configure the Database**:
-   Create a PostgreSQL database for the service, for example: `velo_payment_db`.
-
-3. **Environment Variables**:
-   Set the following environment variables or configure them in your `application.yml` / `application.properties`:
-   * `DB_URL`: JDBC URL for PostgreSQL (e.g., `jdbc:postgresql://localhost:5432/velo_payment_db`)
-   * `DB_USERNAME`: Database user
-   * `DB_PASSWORD`: Database password
-   * `JWT_SECRET`: Secret key used for verifying JSON Web Tokens
-
-## Building and Running
-
-Compile the project and run the tests using Maven:
 ```bash
-mvn clean install
+mvn test
 ```
-
-Run the application:
-```bash
-mvn spring-boot:run
-```
-Alternatively, build the JAR file and run it:
-```bash
-mvn clean package
-java -jar target/payment-finance-service-0.0.1-SNAPSHOT.jar
-```
-
-## Project Structure
-
-The project follows a clean, layered architecture:
-* `controller/`: REST APIs and endpoints.
-* `service/`: Core business logic and transaction management.
-* `repository/`: Data access layer with Spring Data JPA.
-* `dto/`: Data Transfer Objects for request/response payloads.
-* `exception/`: Global exception handling and custom exceptions.
-* `security/`: JWT filters, RBAC configurations, and Correlation ID management.
-* `model/`: JPA Entities mapping to database tables.
+Inclui `TransactionUseCaseImplTest` (autorização, captura idempotente sem duplo crédito e bloqueio IDOR) e `WalletUseCaseImplTest` (saque com lock pessimista e saldo insuficiente).
