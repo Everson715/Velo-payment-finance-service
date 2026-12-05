@@ -1,8 +1,8 @@
 package com.velo.payment.infrastructure.controller;
 
-import com.velo.payment.dto.request.CreatePaymentMethodRequest;
-import com.velo.payment.dto.response.PaymentMethodResponse;
-import com.velo.payment.service.PaymentMethodService;
+import com.velo.payment.application.dto.request.CreatePaymentMethodRequest;
+import com.velo.payment.application.dto.response.PaymentMethodResponse;
+import com.velo.payment.application.usecase.PaymentMethodUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,11 +20,11 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/payments/methods")
+@RequestMapping("/api/v1/payments/methods")
 @RequiredArgsConstructor
 public class PaymentMethodController {
 
-    private final PaymentMethodService paymentMethodService;
+    private final PaymentMethodUseCase paymentMethodUseCase;
 
     private UUID getUserId() {
         String userIdStr = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -33,18 +33,18 @@ public class PaymentMethodController {
 
     @GetMapping
     public ResponseEntity<List<PaymentMethodResponse>> getMethods() {
-        return ResponseEntity.ok(paymentMethodService.getPaymentMethods(getUserId()));
+        return ResponseEntity.ok(paymentMethodUseCase.getPaymentMethods(getUserId()));
     }
 
     @PostMapping
     public ResponseEntity<PaymentMethodResponse> addMethod(@Valid @RequestBody CreatePaymentMethodRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(paymentMethodService.addPaymentMethod(getUserId(), request));
+                .body(paymentMethodUseCase.addPaymentMethod(getUserId(), request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteMethod(@PathVariable UUID id) {
-        paymentMethodService.deletePaymentMethod(getUserId(), id);
+        paymentMethodUseCase.deletePaymentMethod(getUserId(), id);
         return ResponseEntity.noContent().build();
     }
 }

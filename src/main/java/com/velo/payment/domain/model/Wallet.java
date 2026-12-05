@@ -1,5 +1,6 @@
 package com.velo.payment.domain.model;
 
+import com.velo.payment.domain.exception.InsufficientBalanceException;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -31,7 +32,7 @@ public class Wallet {
             throw new IllegalArgumentException("Amount must be greater than zero");
         }
         if (this.availableBalance.compareTo(amount) < 0) {
-            throw new RuntimeException("Insufficient balance");
+            throw new InsufficientBalanceException("Insufficient balance");
         }
         this.availableBalance = this.availableBalance.subtract(amount);
     }

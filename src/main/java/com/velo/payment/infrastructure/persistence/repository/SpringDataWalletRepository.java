@@ -12,10 +12,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface SpringDataWalletEntityRepository extends JpaRepository<WalletEntity, UUID> {
-    
+public interface SpringDataWalletRepository extends JpaRepository<WalletEntity, UUID> {
     Optional<WalletEntity> findByDriverId(UUID driverId);
-    
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT w FROM WalletEntity w WHERE w.driverId = :driverId")
     Optional<WalletEntity> findByDriverIdWithPessimisticLock(@Param("driverId") UUID driverId);

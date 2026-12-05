@@ -1,6 +1,5 @@
 package com.velo.payment.infrastructure.config;
 
-import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,7 +14,6 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
 
 @Component
@@ -32,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain)
             throws ServletException, IOException {
-        
+
         final String authHeader = request.getHeader("Authorization");
 
         if (!StringUtils.hasText(authHeader) || !authHeader.startsWith("Bearer ")) {
@@ -42,26 +40,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         final String jwt = authHeader.substring(7);
 
-        try {
-            if (jwtUtil.isTokenValid(jwt) && SecurityContextHolder.getContext().getAuthentication() == null) {
-                Claims claims = jwtUtil.extractAllClaims(jwt);
-                String userId = claims.getSubject();
-                String role = claims.get("role", String.class);
-
-                List<SimpleGrantedAuthority> authorities = role != null 
-                        ? Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role.toUpperCase())) 
-                        : Collections.emptyList();
+        if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            jwtUtil.verifyWithIam(jwt).ifPresent(verified -> {
+                List<SimpleGrantedAuthority> authorities = verified.roles().stream()
+                        .map(r -> new SimpleGrantedAuthority("ROLE_" + r.toUpperCase()))
+                        .toList();
 
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userId,
+                        verified.userId(),
                         null,
                         authorities
                 );
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
-            }
-        } catch (Exception e) {
-            // Log the exception if needed, context will remain clear, handled as unauthorized
+            });
         }
 
         filterChain.doFilter(request, response);

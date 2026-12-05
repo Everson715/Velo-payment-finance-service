@@ -1,7 +1,7 @@
 package com.velo.payment.infrastructure.persistence.entity;
 
-import com.velo.payment.model.enums.TransactionStatus;
-import com.velo.payment.model.enums.TransactionType;
+import com.velo.payment.domain.model.enums.TransactionStatus;
+import com.velo.payment.domain.model.enums.TransactionType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -17,6 +17,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -46,12 +47,18 @@ public class TransactionEntity {
     @Column(nullable = false)
     private TransactionType type;
 
-    @Column(name = "payment_method_id", nullable = false)
+    @Column(name = "payment_method_id")
     private UUID paymentMethodId;
-    
-    @Column(name = "driver_id", nullable = false)
+
+    @Column(name = "passenger_id")
+    private UUID passengerId;
+
+    @Column(name = "driver_id")
     private UUID driverId;
-    
+
     @Column(name = "idempotency_key", unique = true)
     private String idempotencyKey;
+
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
 }

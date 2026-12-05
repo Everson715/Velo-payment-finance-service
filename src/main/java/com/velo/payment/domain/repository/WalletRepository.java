@@ -7,5 +7,6 @@ import java.util.UUID;
 
 public interface WalletRepository {
     Optional<Wallet> findByDriverId(UUID driverId);
+    Optional<Wallet> findByDriverIdForUpdate(UUID driverId);
     Wallet save(Wallet wallet);
 }

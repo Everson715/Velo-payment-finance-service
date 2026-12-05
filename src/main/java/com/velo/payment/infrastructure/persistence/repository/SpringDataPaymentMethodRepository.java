@@ -9,7 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface SpringDataPaymentMethodEntityRepository extends JpaRepository<PaymentMethodEntity, UUID> {
+public interface SpringDataPaymentMethodRepository extends JpaRepository<PaymentMethodEntity, UUID> {
     List<PaymentMethodEntity> findByUserId(UUID userId);
     Optional<PaymentMethodEntity> findByIdAndUserId(UUID id, UUID userId);
 }

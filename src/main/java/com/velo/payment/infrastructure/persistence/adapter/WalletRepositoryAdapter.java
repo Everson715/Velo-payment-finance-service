@@ -26,6 +26,12 @@ public class WalletRepositoryAdapter implements WalletRepository {
     }
 
     @Override
+    public Optional<Wallet> findByDriverIdForUpdate(UUID driverId) {
+        return jpaRepository.findByDriverIdWithPessimisticLock(driverId)
+                .map(WalletEntityMapper::toDomain);
+    }
+
+    @Override
     public Wallet save(Wallet wallet) {
         WalletEntity entity = WalletEntityMapper.toEntity(wallet);
         WalletEntity savedEntity = jpaRepository.save(entity);

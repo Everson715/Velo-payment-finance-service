@@ -9,8 +9,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface SpringDataTransactionEntityRepository extends JpaRepository<TransactionEntity, UUID> {
+public interface SpringDataTransactionRepository extends JpaRepository<TransactionEntity, UUID> {
     Optional<TransactionEntity> findByTripId(UUID tripId);
-    List<TransactionEntity> findByDriverId(UUID driverId);
+    List<TransactionEntity> findByDriverIdOrPassengerId(UUID driverId, UUID passengerId);
     Optional<TransactionEntity> findByIdempotencyKey(String idempotencyKey);
 }

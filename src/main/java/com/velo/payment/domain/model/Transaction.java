@@ -20,6 +20,7 @@ import java.util.UUID;
 public class Transaction {
     private UUID id;
     private UUID tripId;
+    private UUID passengerId;
     private UUID driverId;
     private UUID paymentMethodId;
     private BigDecimal amount;
@@ -30,7 +31,7 @@ public class Transaction {
     private String idempotencyKey;
     
     public void complete() {
-        this.status = TransactionStatus.COMPLETED;
+        this.status = TransactionStatus.CAPTURED;
     }
     
     public void fail() {

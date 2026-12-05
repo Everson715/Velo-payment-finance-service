@@ -1,8 +1,8 @@
 package com.velo.payment.infrastructure.controller;
 
-import com.velo.payment.dto.request.WithdrawRequest;
-import com.velo.payment.dto.response.WalletBalanceResponse;
-import com.velo.payment.service.WalletService;
+import com.velo.payment.application.dto.request.WithdrawRequest;
+import com.velo.payment.application.dto.response.WalletBalanceResponse;
+import com.velo.payment.application.usecase.WalletUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -16,11 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/payments")
+@RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
 public class WalletController {
 
-    private final WalletService walletService;
+    private final WalletUseCase walletUseCase;
 
     private UUID getDriverId() {
         String driverIdStr = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -29,12 +29,12 @@ public class WalletController {
 
     @GetMapping("/balance")
     public ResponseEntity<WalletBalanceResponse> getBalance() {
-        return ResponseEntity.ok(walletService.getBalance(getDriverId()));
+        return ResponseEntity.ok(walletUseCase.getBalance(getDriverId()));
     }
 
     @PostMapping("/withdraw")
     public ResponseEntity<Void> withdraw(@Valid @RequestBody WithdrawRequest request) {
-        walletService.withdraw(getDriverId(), request);
+        walletUseCase.withdraw(getDriverId(), request);
         return ResponseEntity.noContent().build();
     }
 }
